@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useFortuneStore } from '../../stores/fortune'
 import { animal } from '../../fortune/art'
 import FortuneArt from './FortuneArt.vue'
@@ -8,6 +9,7 @@ import FortuneArt from './FortuneArt.vue'
 const props = defineProps({ open: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
 const fortune = useFortuneStore()
+const router = useRouter()
 const name = ref('')
 const birth = ref('')
 const gender = ref('')
@@ -27,6 +29,12 @@ function save() {
   if (birth.value > today) return (error.value = '생년월일을 확인해 주세요.')
   fortune.saveProfile({ name: name.value.trim().slice(0, 10), birth: birth.value, gender: gender.value })
   emit('close')
+}
+// 처음 입력 화면에서 운세를 안 보고 나가기 → 이전 화면 (없으면 홈)
+function goBack() {
+  emit('close')
+  if (window.history.state?.back) router.back()
+  else router.push('/')
 }
 const GENDERS = [['', '선택 안 함'], ['m', '남'], ['f', '여']]
 </script>
@@ -52,7 +60,8 @@ const GENDERS = [['', '선택 안 함'], ['m', '남'], ['f', '여']]
         </div>
         <p v-if="error" class="err" role="alert">{{ error }}</p>
         <button class="btn btn-primary go">운세 보러 가기</button>
-        <button v-if="fortune.hasProfile" type="button" class="btn btn-sm cancel" @click="emit('close')">닫기</button>
+        <button v-if="fortune.hasProfile" type="button" class="btn cancel" @click="emit('close')">닫기</button>
+        <button v-else type="button" class="btn cancel" @click="goBack">이전 메뉴로 가기</button>
       </form>
     </div>
   </Teleport>
@@ -79,5 +88,5 @@ input {
 input:focus { border-color: var(--accent); outline: none; }
 .err { margin: 0; color: var(--danger); font-size: 13px; }
 .go { height: 52px; font-size: 16px; }
-.cancel { align-self: center; }
+.cancel { height: 52px; font-size: 16px; }
 </style>

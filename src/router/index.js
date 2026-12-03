@@ -11,6 +11,8 @@ export default createRouter({
     { path: '/fortune', name: 'fortune', component: () => import('../views/FortuneView.vue'), meta: { tabs: true } },
     { path: '/fortune/:id', name: 'fortune-detail', component: () => import('../views/FortuneDetailView.vue'), props: true },
     { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue'), meta: { tabs: true } },
+    { path: '/terms', name: 'terms', component: () => import('../views/PolicyView.vue'), props: { doc: 'terms' } },
+    { path: '/privacy', name: 'privacy', component: () => import('../views/PolicyView.vue'), props: { doc: 'privacy' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

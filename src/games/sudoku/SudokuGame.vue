@@ -4,7 +4,6 @@ import GameScreen from '../shared/GameScreen.vue'
 import { shuffle, useKeys, useStopwatch } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const DIFFS = [
@@ -12,10 +11,10 @@ const DIFFS = [
   { id: 'medium', name: '보통', label: '보통 (45칸)', remove: 45, base: 2000 },
   { id: 'hard', name: '어려움', label: '어려움 (60칸)', remove: 60, base: 3000 },
 ]
-const COMPETITIVE_DIFF = 1 // 경쟁 모드는 '보통' 고정
+const RANKED_DIFF = 1 // 랭킹은 '보통' 난이도만 (다른 난이도는 연습 판)
 
 const status = ref('idle')
-const diffIdx = ref(0)
+const diffIdx = ref(RANKED_DIFF) // 처음엔 랭킹 난이도
 const given = ref(Array(81).fill(0))
 const values = ref(Array(81).fill(0))
 const sel = ref(-1)
@@ -23,8 +22,7 @@ const score = ref(0)
 const toast = ref('')
 const clock = useStopwatch()
 
-const playDiff = computed(() => (props.mode === 'competitive' ? COMPETITIVE_DIFF : diffIdx.value))
-const diff = computed(() => DIFFS[playDiff.value])
+const diff = computed(() => DIFFS[diffIdx.value])
 
 // 규칙을 지키는 완성판을 만든 뒤 숫자/행/열/밴드를 섞는다
 function makeSolution() {
@@ -123,7 +121,7 @@ const related = (i) => {
 </script>
 
 <template>
-  <GameScreen v-model:stage="diffIdx" stage-label="난이도" :status="status" :mode="mode" :score="score" :stats="stats" :toast="toast"
+  <GameScreen v-model:stage="diffIdx" :ranked-stage="RANKED_DIFF" stage-label="난이도" :status="status" :score="score" :stats="stats" :toast="toast"
     :stages="DIFFS.map((d) => d.label)" title="스도쿠"
     :summary="`${diff.name} · ${mmss(clock.seconds.value)}`" @start="start" @quit="quit">
     <div class="board" role="grid" aria-label="스도쿠 판">

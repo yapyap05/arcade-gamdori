@@ -5,7 +5,6 @@ import { useTimer, useLater, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 import { generateLevel, createState, startPath, stepInto, isComplete, isSolved, ownerMap, rowCol } from './flowLogic'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const PALETTE = ['#ff4d6d', '#3b82f6', '#22c55e', '#facc15', '#fb923c', '#22d3ee', '#a855f7', '#f472b6']
@@ -45,7 +44,7 @@ const center = (i) => { const [r, c] = rowCol(size.value, i); return { x: (c + 0
 const dots = computed(() => (level.value ? level.value.pairs.flatMap((p) => [p.a, p.b].map((i) => ({ i, k: p.k, ...center(i) }))) : []))
 
 function start() {
-  startIdx = props.mode === 'casual' ? startStage.value : 0
+  startIdx = startStage.value
   score.value = 0; lives.value = 3; cleared.value = 0
   status.value = 'playing'
   newLevel()
@@ -136,7 +135,7 @@ function finish() {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startStage" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startStage" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="SIZES.map((s) => `${s}x${s}부터`)" title="이어줘! 색줄이"
     :summary="`${size}x${size} · ${cleared}판 완성`" @start="start" @quit="finish">
     <svg v-if="st" ref="svg" class="board" :viewBox="`0 0 ${size * 100} ${size * 100}`"

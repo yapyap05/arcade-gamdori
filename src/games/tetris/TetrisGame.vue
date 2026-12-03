@@ -11,7 +11,6 @@ import {
   hardDrop as hard, holdPiece, ghostY, previewTypes,
 } from './engine'
 
-defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const CELL = 20
@@ -182,7 +181,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" title="테트리스"
+  <GameScreen :status="status" :score="score" :stats="stats" title="테트리스"
     :summary="`${lines}줄 · 레벨 ${level}`" @start="start" @quit="finish">
     <div class="play" :class="{ 'with-pad': showPad }">
       <div class="side">

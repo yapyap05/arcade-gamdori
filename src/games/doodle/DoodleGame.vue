@@ -8,7 +8,6 @@ import { setupCanvas, useThemeColors, drawPixel } from '../shared/canvas'
 import { sfx } from '../shared/sfx'
 import { W, H, BALL_R, LEVELS } from './levels'
 
-defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 const { Engine, Bodies, Body, Composite, Constraint } = Matter
 
@@ -333,7 +332,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast" title="낙서 물리학자"
+  <GameScreen :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast" title="낙서 물리학자"
     :summary="`${cleared}/${LEVELS.length} 단계 클리어`" @start="start" @quit="finish">
     <p class="goal">{{ level.hint }}</p>
     <canvas ref="canvas" class="board" @pointerdown.prevent="down" @pointermove.prevent="move" @pointerup="up" @pointercancel="up" />

@@ -4,7 +4,6 @@ import GameScreen from '../shared/GameScreen.vue'
 import { useTimer, useLater, useKeys, shuffle, pick, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const COLORS = [
@@ -47,7 +46,7 @@ const stats = computed(() => [
 const timerView = computed(() => ({ pct: timer.pct.value, text: timer.text.value, label: '시간' }))
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startStage.value : 0
+  stageIdx.value = startStage.value
   got.value = 0; score.value = 0; correct.value = 0; wrong.value = 0; lives.value = 3
   status.value = 'playing'
   next()
@@ -108,7 +107,7 @@ useKeys((e) => {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startStage" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView"
+  <GameScreen v-model:stage="startStage" :status="status" :score="score" :stats="stats" :timer="timerView"
     :stages="STAGES.map((s) => s.label)" title="색깔능력자"
     :summary="`${stageIdx + 1}단계 · 정답 ${correct} · 오답 ${wrong}`" @start="start" @quit="finish">
     <div class="display" :class="flash"><span :style="{ color: wordColor }">{{ word }}</span></div>

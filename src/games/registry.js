@@ -12,8 +12,8 @@ export const CATEGORIES = [
 /**
  * 게임 추가 방법
  *  1) src/games/<name>/XxxGame.vue 작성 — 공통 레이아웃 GameScreen 사용
- *       props : { mode: 'casual' | 'competitive' }
- *       emits : gameover({ score, meta? })   // 점수는 높을수록 좋게
+ *       emits : gameover({ score, meta? })   // 점수는 높을수록 좋게 (meta 는 서버에 보내지 않음)
+ *       시작 단계(stages)가 있으면 1단계(rankedStage)로 시작한 판만 랭킹에 기록, 나머지는 연습 판
  *  2) 아래 배열에 한 줄 등록 → 홈 목록 / 랭킹 / 점수 저장이 자동으로 연결됩니다.
  *  3) 도트 아이콘: games/pixelIcons.js 에 id 와 같은 이름으로 추가
  *     튜토리얼: games/tutorials.js 에 id 로 추가

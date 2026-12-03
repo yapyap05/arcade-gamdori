@@ -4,7 +4,6 @@ import GameScreen from '../shared/GameScreen.vue'
 import { useTimer, useLater, shuffle, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const STAGE_WORDS = [2, 4, 6, 8, 10]
@@ -45,7 +44,7 @@ const timerView = computed(() => ({
 }))
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startIdx.value : 0 // 시작 단계 선택은 캐주얼만
+  stageIdx.value = startIdx.value // 1단계가 아니면 연습 판 (GameScreen)
   score.value = 0; lives.value = 3; cleared.value = 0
   status.value = 'playing'
   startStage()
@@ -113,7 +112,7 @@ function finish() {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startIdx" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startIdx" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="STAGE_WORDS.map((n, i) => `${i + 1}단계: 단어 ${n}개`)" title="기억x기억해"
     :summary="`${stageIdx + 1}단계 · ${cleared}단계 성공`" @start="start" @quit="finish">
     <div class="order" :class="{ hidden: !showOrder }">

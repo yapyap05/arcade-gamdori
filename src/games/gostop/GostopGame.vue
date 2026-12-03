@@ -12,7 +12,6 @@ import { avatarOf, turnSec, TURN_OPTIONS } from '../hwatu/avatars'
 import { CARDS } from '../hwatu/cards'
 import { createGame, play, resolve, aiChoose, playInfo, scoreOf, isToken, rankOf } from './engine'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 const ctx = useGameCtx()
 const { later, clearAll } = useLater()
@@ -27,7 +26,7 @@ const SCORE_TABLE = [
 ]
 const fmt = (n) => Math.max(0, Math.floor(n)).toLocaleString()
 
-const wallet = useWallet('gostop', props.mode)
+const wallet = useWallet('gostop')
 const w = wallet.state
 const status = ref('idle')
 const players = ref(2)
@@ -271,7 +270,7 @@ const resultRows = computed(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :summary="summary" :stats="stats" :toast="toast" @start="start" @quit="leave">
+  <GameScreen :status="status" :score="score" :summary="summary" :stats="stats" :toast="toast" @start="start" @quit="leave">
     <template #lobby="{ start: go }">
       <section class="hero">
         <div class="ht">

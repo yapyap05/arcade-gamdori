@@ -1,7 +1,6 @@
 import { getSupabase } from './client'
 
-// 표 구조: scores(board = '{gameId}_{mode}', user_id, nickname, score, meta, updated_at) — 유저별 최고점 1건
-const boardId = (gameId, mode) => `${gameId}_${mode}`
+// 표 구조: scores(game_id, user_id, nickname, score, updated_at) — 게임·유저별 최고점 1건
 
 /* ───── 1분 캐시: 같은 랭킹을 다시 열면 저장된 결과 사용 (요청 수 절약) ───── */
 const TTL = 60 * 1000
@@ -13,8 +12,8 @@ async function cached(key, load) {
   cache.set(key, { at: Date.now(), value })
   return value
 }
-// 내 점수를 저장하면 그 보드의 캐시만 지움
-const invalidate = (board) => { for (const k of cache.keys()) if (k.startsWith(board + '|') || k === 'all|stats') cache.delete(k) }
+// 내 점수를 저장하면 그 게임의 캐시만 지움
+const invalidate = (gameId) => { for (const k of cache.keys()) if (k.startsWith(gameId + '|') || k === 'all|stats') cache.delete(k) }
 
 /** 저장 실패 사유를 화면용으로 구분: error.reason = 'rejected' | 'network' */
 function wrap(e) {
@@ -24,21 +23,19 @@ function wrap(e) {
 }
 
 export const supabaseScores = {
-  async submit({ gameId, score, mode, meta = {} }) {
+  async submit({ gameId, score }) {
     const sb = await getSupabase()
-    const board = boardId(gameId, mode)
-    const { error } = await sb.rpc('submit_score', { p_board: board, p_score: score, p_meta: meta })
+    const { error } = await sb.rpc('submit_score', { p_game: gameId, p_score: score })
     if (error) throw wrap(error)
-    invalidate(board)
+    invalidate(gameId)
   },
 
-  async top({ gameId, mode, limit = 20 }) {
-    const board = boardId(gameId, mode)
-    return cached(`${board}|top|${limit}`, async () => {
+  async top({ gameId, limit = 20 }) {
+    return cached(`${gameId}|top|${limit}`, async () => {
       const sb = await getSupabase()
       const { data, error } = await sb.from('scores')
         .select('user_id, nickname, score, updated_at')
-        .eq('board', board)
+        .eq('game_id', gameId)
         .order('score', { ascending: false })
         .order('updated_at', { ascending: true })
         .limit(limit)
@@ -47,33 +44,26 @@ export const supabaseScores = {
     })
   },
 
-  // 게임별 { n: 랭킹 기록 수 (캐주얼 + 경쟁), top: 경쟁 1위 점수 | null }
+  // 게임별 { n: 랭킹 기록 수, top: 1위 점수 }
   async stats() {
     return cached('all|stats', async () => {
       const sb = await getSupabase()
       const { data, error } = await sb.rpc('board_stats')
       if (error) throw error
       const out = {}
-      data.forEach((r) => {
-        const [, gameId, mode] = r.board.match(/^(.*)_(casual|competitive)$/) ?? []
-        if (!gameId) return
-        const s = (out[gameId] ??= { n: 0, top: null })
-        s.n += Number(r.n)
-        if (mode === 'competitive') s.top = r.top
-      })
+      data.forEach((r) => { out[r.game_id] = { n: Number(r.n), top: r.top } })
       return out
     })
   },
 
   // 내 최고점 → 나보다 높은 사람 수 + 1 (개수만 세고 행은 받지 않음)
-  async myRank({ userId, gameId, mode }) {
-    const board = boardId(gameId, mode)
-    return cached(`${board}|rank|${userId}`, async () => {
+  async myRank({ userId, gameId }) {
+    return cached(`${gameId}|rank|${userId}`, async () => {
       const sb = await getSupabase()
-      const { data: mine, error } = await sb.from('scores').select('score').eq('board', board).eq('user_id', userId).maybeSingle()
+      const { data: mine, error } = await sb.from('scores').select('score').eq('game_id', gameId).eq('user_id', userId).maybeSingle()
       if (error) throw error
       if (!mine) return null
-      const { count, error: e2 } = await sb.from('scores').select('user_id', { count: 'exact', head: true }).eq('board', board).gt('score', mine.score)
+      const { count, error: e2 } = await sb.from('scores').select('user_id', { count: 'exact', head: true }).eq('game_id', gameId).gt('score', mine.score)
       if (e2) throw e2
       return { rank: (count ?? 0) + 1, score: mine.score }
     })

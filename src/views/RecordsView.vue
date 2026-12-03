@@ -9,12 +9,11 @@ const fmtDate = (t) => new Date(t).toLocaleDateString('ko-KR', { month: 'numeric
 
 const rows = computed(() =>
   games.map((g) => {
-    const r = records.best[g.id] || {}
-    return { game: g, casual: r.casual, competitive: r.competitive }
+    return { game: g, best: records.best[g.id] ?? null }
   }),
 )
-const played = computed(() => rows.value.filter((r) => r.casual || r.competitive))
-const unplayed = computed(() => rows.value.filter((r) => !r.casual && !r.competitive))
+const played = computed(() => rows.value.filter((r) => r.best))
+const unplayed = computed(() => rows.value.filter((r) => !r.best))
 </script>
 
 <template>
@@ -31,8 +30,7 @@ const unplayed = computed(() => rows.value.filter((r) => !r.casual && !r.competi
             <span class="cat muted">{{ categoryLabel(r.game.category) }}</span>
           </span>
           <span class="scores">
-            <span v-if="r.casual" class="sc"><span class="lbl muted">캐주얼</span><span class="num">{{ r.casual.score.toLocaleString() }}</span><span class="at muted">{{ fmtDate(r.casual.at) }}</span></span>
-            <span v-if="r.competitive" class="sc"><span class="lbl muted">경쟁</span><span class="num">{{ r.competitive.score.toLocaleString() }}</span><span class="at muted">{{ fmtDate(r.competitive.at) }}</span></span>
+            <span class="sc"><span class="num">{{ r.best.score.toLocaleString() }}</span><span class="at muted">{{ fmtDate(r.best.at) }}</span></span>
           </span>
         </RouterLink>
       </li>
@@ -62,7 +60,7 @@ const unplayed = computed(() => rows.value.filter((r) => !r.casual && !r.competi
 .cat { font-size: 12px; }
 .scores { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .sc { display: flex; align-items: baseline; gap: 6px; }
-.lbl, .at { font-size: 11px; }
+.at { font-size: 11px; }
 .sc .num { font-size: 15px; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 24px 0; font-size: 14px; }
 .empty p { margin: 0; }

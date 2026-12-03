@@ -23,4 +23,3 @@ export const SCORE_LIMITS = {
   gostop: 140000, // 클리어 최대 130,000
 }
 
-export const MODES = ['casual', 'competitive']

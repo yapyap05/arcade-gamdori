@@ -4,7 +4,6 @@ import GameScreen from '../shared/GameScreen.vue'
 import { useTimer, useLater, randInt, shuffle, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const STAGES = [
@@ -120,7 +119,7 @@ function makeBoard(n) {
 }
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startStage.value : 0
+  stageIdx.value = startStage.value
   score.value = 0; lives.value = 3; cleared.value = 0
   status.value = 'playing'
   newBoard()
@@ -175,7 +174,7 @@ function finish() {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startStage" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startStage" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="STAGES.map((s) => s.label)" title="파이프정비기사"
     :summary="`${stageIdx + 1}단계 · ${cleared}판 연결`" @start="start" @quit="finish">
     <div class="board">

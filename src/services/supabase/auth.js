@@ -22,8 +22,11 @@ function authError(e) {
   return new Error('로그인하지 못했어요. 잠시 후 다시 시도해 주세요.')
 }
 
-async function insertProfile(sb, id, nick) {
-  const { error } = await sb.from('profiles').insert({ id, nickname: nick })
+// terms: 가입 때 동의한 약관 버전 (동의 시각과 함께 저장)
+async function insertProfile(sb, id, nick, terms) {
+  const row = { id, nickname: nick }
+  if (terms) Object.assign(row, { agreed_at: new Date().toISOString(), terms_version: terms })
+  const { error } = await sb.from('profiles').insert(row)
   if (!error) return
   if (error.code === '23505') throw new Error(error.message.includes('profiles_pkey') ? '이미 닉네임을 정했어요.' : DUP_NICK)
   if (error.code === '23514') throw new Error(NICK_MSG)
@@ -39,7 +42,7 @@ async function loadProfile(sb, sbUser) {
   const wanted = sbUser.user_metadata?.nickname
   if (!nickname && wanted && NICK_RULE.test(wanted)) {
     try {
-      await insertProfile(sb, sbUser.id, wanted)
+      await insertProfile(sb, sbUser.id, wanted, sbUser.user_metadata?.terms)
       nickname = wanted
     } catch {
       // 다른 탭·로그인 이벤트가 먼저 저장했을 수 있음 → 다시 읽고, 그래도 없으면 닉네임 정하기 창으로
@@ -57,14 +60,15 @@ export const supabaseAuth = {
     return loadProfile(sb, data.session?.user)
   },
 
-  async signUp({ email, password, nickname }) {
+  async signUp({ email, password, nickname, terms }) {
     const nick = nickname.trim()
     if (!NICK_RULE.test(nick)) throw new Error(NICK_MSG)
+    if (!terms) throw new Error('필수 항목에 모두 동의해 주세요.')
     const sb = await getSupabase()
     const { data: ok, error: e1 } = await sb.rpc('nickname_available', { p_nickname: nick })
     if (e1) throw new Error('닉네임을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.')
     if (!ok) throw new Error(DUP_NICK)
-    const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { nickname: nick } } })
+    const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { nickname: nick, terms } } })
     if (error) throw authError(error)
     // 이미 가입한 이메일이면 identities 가 비어서 옴
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요.')
@@ -87,13 +91,21 @@ export const supabaseAuth = {
     const { data } = await sb.auth.getSession()
     const u = data.session?.user
     if (!u) throw new Error('먼저 로그인해 주세요.')
-    await insertProfile(sb, u.id, nick)
+    await insertProfile(sb, u.id, nick, u.user_metadata?.terms)
     return { id: u.id, email: u.email, nickname: nick, needsNickname: false }
   },
 
   async signOut() {
     const sb = await getSupabase()
     await sb.auth.signOut()
+  },
+
+  /** 회원 탈퇴: 서버에서 랭킹·프로필·계정을 지우고 이 기기에서 로그아웃 */
+  async deleteAccount() {
+    const sb = await getSupabase()
+    const { error } = await sb.rpc('delete_my_account')
+    if (error) throw new Error('탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    await sb.auth.signOut({ scope: 'local' }) // 계정이 이미 지워져 서버 로그아웃은 필요 없음
   },
 
   onChange(cb) {

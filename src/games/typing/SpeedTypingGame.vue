@@ -5,7 +5,6 @@ import TypingInput from '../shared/TypingInput.vue'
 import { useTimer, useLater, pick, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const TIMES = [12, 10, 8, 7, 5]
@@ -52,7 +51,7 @@ const chars = computed(() => {
 })
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startIdx.value : 0 // 시작 단계 선택은 캐주얼만
+  stageIdx.value = startIdx.value // 1단계가 아니면 연습 판 (GameScreen)
   score.value = 0; correct.value = 0; wrong.value = 0; streak.value = 0; lives.value = 3
   status.value = 'playing'
   input.value?.focus() // 시작 버튼을 누른 그 순간에 포커스해야 모바일 키보드가 열림
@@ -122,7 +121,7 @@ function finish(cleared = false) {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startIdx" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startIdx" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="TIMES.map((t, i) => `${i + 1}단계 (${t}초)`)" title="키보드워리어"
     :summary="`${stageIdx + 1}단계 · 성공 ${correct} · 실패 ${wrong}`" @start="start" @quit="finish()">
     <template #options>

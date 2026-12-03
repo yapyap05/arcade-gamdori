@@ -11,7 +11,7 @@ import { useGameCtx } from './context'
  *   [타이머 막대]          ← timer { pct, text, label }
  *   [게임판]               ← 기본 슬롯 (+ toast 피드백)
  *   [조작 버튼]            ← controls 슬롯
- *   + 시작/종료 카드 (시작 단계 선택은 캐주얼 또는 freeStage 일 때만)
+ *   + 시작/종료 카드 (시작 단계 선택 — rankedStage 가 아닌 단계로 시작하면 연습 판: 랭킹에 저장 안 함)
  *   lobby 슬롯이 있으면 대기(idle) 화면을 팝업 대신 전체 화면으로 그림 — 슬롯 props: { start }
  */
 const props = defineProps({
@@ -20,10 +20,10 @@ const props = defineProps({
   desc: String, // (호환용, 표시하지 않음 — 설명은 튜토리얼에서)
   score: { type: Number, default: 0 },
   summary: String,
-  mode: { type: String, default: 'casual' },
   stages: { type: Array, default: null },
   stage: { type: Number, default: 0 },
-  freeStage: { type: Boolean, default: false },
+  rankedStage: { type: Number, default: 0 }, // 랭킹에 기록되는 시작 단계
+  practice: { type: Boolean, default: false }, // 게임이 직접 연습 판으로 정할 때 (예: 작품 직접 고르기)
   stageLabel: { type: String, default: '시작 단계' },
   stats: { type: Array, default: null },
   timer: { type: Object, default: null },
@@ -33,7 +33,8 @@ const props = defineProps({
 const emit = defineEmits(['start', 'update:stage', 'quit'])
 const ctx = useGameCtx()
 const slots = useSlots()
-const showStage = () => props.stages && (props.mode === 'casual' || props.freeStage)
+const showStage = () => !!props.stages
+const isPractice = computed(() => props.practice || (!!props.stages && props.stage !== props.rankedStage))
 const showLobby = computed(() => props.status === 'idle' && !!slots.lobby)
 
 watch(() => props.status, (s) => {
@@ -44,6 +45,7 @@ onBeforeUnmount(() => { ctx.playing = false })
 
 function start() {
   ctx.quitting = false
+  ctx.practice = isPractice.value
   emit('start')
 }
 </script>
@@ -77,9 +79,9 @@ function start() {
           </select>
         </label>
         <slot name="options" />
+        <p v-if="isPractice" class="practice">연습 판이라 랭킹에 기록되지 않아요</p>
 
         <button type="button" class="btn btn-primary start" @click="start">{{ status === 'over' ? '다시 하기' : '시작' }}</button>
-        <p class="mode">{{ mode === 'competitive' ? '경쟁 모드' : '캐주얼 모드' }}</p>
       </div>
     </div>
   </div>
@@ -118,5 +120,5 @@ h2 { margin: 2px 0 0; font-family: var(--font-display); font-weight: var(--displ
   background: var(--bg); color: var(--text); font-size: 15px; font-weight: 600; text-overflow: ellipsis;
 }
 .start { width: 100%; height: 52px; font-size: 17px; margin-top: 4px; }
-.mode { margin: 0; font-size: 12px; color: var(--muted); }
+.practice { margin: 0; font-size: 12px; font-weight: 700; color: var(--accent); }
 </style>

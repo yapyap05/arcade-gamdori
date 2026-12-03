@@ -5,7 +5,6 @@ import { useTimer, useLater, useKeys, randInt, shuffle, hearts } from '../shared
 import { useGameCtx } from '../shared/context'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 // limit: 입력 제한 시간(초) — 곱셈·나눗셈은 더 길게
@@ -100,7 +99,7 @@ function makeProblem(op) {
 }
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startStage.value : 0
+  stageIdx.value = startStage.value
   got.value = 0; streak.value = 0; score.value = 0; correct.value = 0; wrong.value = 0; timeouts.value = 0; lives.value = 3
   status.value = 'playing'
   nextQuestion()
@@ -191,7 +190,7 @@ function finish(jackpot = false) {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startStage" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startStage" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="STAGES.map((s, i) => `${i + 1}단계: ${s.name}`)" title="계산x계산해"
     :summary="`정답 ${correct} · 오답 ${wrong} · 시간 초과 ${timeouts}`" @start="start" @quit="finish()">
     <div class="slot" :class="phase">

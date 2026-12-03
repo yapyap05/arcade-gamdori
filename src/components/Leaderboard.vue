@@ -5,7 +5,6 @@ import { useAuthStore } from '../stores/auth'
 
 const props = defineProps({
   gameId: { type: String, required: true },
-  mode: { type: String, default: 'competitive' },
   limit: { type: Number, default: 10 }, // 처음 보여 줄 인원
   max: { type: Number, default: 0 }, // 0보다 크면 '더 보기'로 이 인원까지 (limit 단위로 늘어남)
   refreshKey: { type: Number, default: 0 },
@@ -19,16 +18,16 @@ const failed = ref(false)
 const shown = ref(props.limit)
 const canMore = computed(() => props.max > shown.value && rows.value.length >= shown.value)
 
-// 게임·모드를 빠르게 바꿔도 마지막 요청 결과만 반영
+// 게임을 빠르게 바꿔도 마지막 요청 결과만 반영
 let seq = 0
 async function load() {
   const my = ++seq
   loading.value = true
   failed.value = false
   try {
-    const top = await scoreService.top({ gameId: props.gameId, mode: props.mode, limit: shown.value })
+    const top = await scoreService.top({ gameId: props.gameId, limit: shown.value })
     const rank = auth.isLoggedIn
-      ? await scoreService.myRank({ userId: auth.user.id, gameId: props.gameId, mode: props.mode }).catch(() => null)
+      ? await scoreService.myRank({ userId: auth.user.id, gameId: props.gameId }).catch(() => null)
       : null
     if (my !== seq) return
     rows.value = top
@@ -39,8 +38,8 @@ async function load() {
     if (my === seq) loading.value = false
   }
 }
-watch(() => [props.gameId, props.mode], () => (shown.value = props.limit))
-watch(() => [props.gameId, props.mode, props.refreshKey, auth.user?.id, auth.isLoggedIn, shown.value], load, { immediate: true })
+watch(() => props.gameId, () => (shown.value = props.limit))
+watch(() => [props.gameId, props.refreshKey, auth.user?.id, auth.isLoggedIn, shown.value], load, { immediate: true })
 const more = () => (shown.value = Math.min(props.max, shown.value + props.limit))
 
 const podium = computed(() => {

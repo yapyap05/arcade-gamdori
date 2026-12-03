@@ -23,18 +23,9 @@ watch(game, (g) => { ctx.game = g; ctx.paused = false; ctx.quitting = false })
 
 // 길게 누를 때 뜨는 브라우저 메뉴(복사/공유/키보드 도움말 등) 차단. 입력창은 붙여넣기 메뉴가 필요하니 제외
 const blockMenu = (e) => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault() }
-const mode = ref('casual')
 const runKey = ref(0) // 바꾸면 게임을 처음 상태로 다시 마운트
 const refreshKey = ref(0)
 const message = ref('')
-
-function selectMode(next) {
-  if (next === 'competitive' && !auth.isLoggedIn) {
-    auth.openLogin()
-    return
-  }
-  mode.value = next
-}
 
 function goBack() {
   if (window.history.state?.back) router.back()
@@ -81,18 +72,22 @@ onBeforeUnmount(() => {
 })
 
 /* ───── 점수 저장 ───── */
-async function onGameOver({ score, meta }) {
+async function onGameOver({ score }) {
   message.value = ''
   if (ctx.quitting) { ctx.quitting = false; return } // 그만하기 → 기록하지 않음
   score = Math.floor(score)
   if (!(score > 0)) return
-  const isBest = records.submit(game.value.id, mode.value, score)
+  const isBest = records.submit(game.value.id, score)
+  if (ctx.practice) {
+    message.value = `${isBest ? '내 최고 기록! ' : ''}연습 판이라 랭킹에는 기록되지 않았어요.`
+    return
+  }
   if (!auth.isLoggedIn) {
     message.value = `${isBest ? '내 최고 기록! ' : ''}로그인하면 이 기록을 랭킹에 남길 수 있어요.`
     return
   }
   try {
-    await scoreService.submit({ user: auth.user, gameId: game.value.id, score, mode: mode.value, meta })
+    await scoreService.submit({ user: auth.user, gameId: game.value.id, score })
     message.value = `${score.toLocaleString()}점 저장 완료!${isBest ? ' 내 최고 기록이에요.' : ''}`
     refreshKey.value++
   } catch (e) {
@@ -116,15 +111,8 @@ if (!getGame(props.id)) router.replace('/')
       </div>
     </header>
 
-    <div class="seg" role="tablist" aria-label="게임 모드">
-      <button role="tab" :aria-selected="mode === 'casual'" :class="{ on: mode === 'casual' }" :disabled="ctx.playing" @click="selectMode('casual')">캐주얼</button>
-      <button role="tab" :aria-selected="mode === 'competitive'" :class="{ on: mode === 'competitive' }" :disabled="ctx.playing" @click="selectMode('competitive')">
-        {{ auth.isLoggedIn ? '경쟁' : '경쟁 · 로그인 필요' }}
-      </button>
-    </div>
-
     <section class="stage game-stage" @contextmenu="blockMenu">
-      <component :is="game.component" :key="`${mode}-${runKey}`" :mode="mode" @gameover="onGameOver" />
+      <component :is="game.component" :key="runKey" @gameover="onGameOver" />
       <div v-if="ctx.paused" class="paused" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="card">
           <h2 id="pause-title">일시정지</h2>
@@ -138,10 +126,10 @@ if (!getGame(props.id)) router.replace('/')
 
     <section class="board-sec" aria-labelledby="lb-title">
       <div class="sec-head">
-        <h2 id="lb-title" class="section-title">{{ mode === 'competitive' ? '경쟁 랭킹' : '캐주얼 랭킹' }} TOP 5</h2>
+        <h2 id="lb-title" class="section-title">랭킹 TOP 5</h2>
         <RouterLink to="/ranking" class="more">전체 보기</RouterLink>
       </div>
-      <Leaderboard :game-id="game.id" :mode="mode" :limit="5" :refresh-key="refreshKey" />
+      <Leaderboard :game-id="game.id" :limit="5" :refresh-key="refreshKey" />
     </section>
 
     <TutorialSheet v-if="tutorialOpen && steps.length" :game="game" :steps="steps" @close="closeTutorial" />
@@ -155,7 +143,6 @@ if (!getGame(props.id)) router.replace('/')
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .right { display: flex; gap: 8px; }
-.seg button:disabled { cursor: default; }
 .stage {
   position: relative; min-width: 0; padding: 12px; border-radius: var(--r-md);
   background: var(--surface); border: var(--bw) solid var(--bc); box-shadow: var(--sh);

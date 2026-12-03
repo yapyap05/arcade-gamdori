@@ -5,7 +5,6 @@ import PixelIcon from '../../components/PixelIcon.vue'
 import { useLater, pick, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const HOLES = 9
@@ -100,7 +99,7 @@ function finish() {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" title="두더지 소탕작전"
+  <GameScreen :status="status" :score="score" :stats="stats" title="두더지 소탕작전"
     :summary="`두더지 ${hits}마리 소탕`" @start="start" @quit="finish">
     <div class="field">
       <button v-for="(h, i) in holes" :key="i" class="hole" :aria-label="`구멍 ${i + 1}`" @pointerdown.prevent="whack(i)">

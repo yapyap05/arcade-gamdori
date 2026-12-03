@@ -5,7 +5,6 @@ import { useLater, useKeys, useSwipe, arrowDir, pick } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 import { useRecordsStore } from '../../stores/records'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const N = 4
@@ -21,7 +20,7 @@ const keepPlaying = ref(false)
 let nextId = 1
 const { later } = useLater()
 
-const best = computed(() => Math.max(score.value, records.best['2048']?.[props.mode]?.score ?? 0))
+const best = computed(() => Math.max(score.value, records.best['2048']?.score ?? 0))
 const live = computed(() => tiles.value.filter((t) => !t.dead))
 const maxTile = computed(() => Math.max(0, ...live.value.map((t) => t.val)))
 const stats = computed(() => [
@@ -116,7 +115,7 @@ const tileClass = (t) => [`v${t.val <= WIN ? t.val : 'max'}`, { pop: t.isNew, me
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" title="2048"
+  <GameScreen :status="status" :score="score" :stats="stats" title="2048"
     :summary="`최대 타일 ${maxTile} · ${moves}회 이동`" @start="start" @quit="finish">
     <div class="board" v-on="swipe">
       <div class="bg"><i v-for="n in N * N" :key="n" /></div>

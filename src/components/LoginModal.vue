@@ -1,7 +1,9 @@
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { NICK_RULE } from '../services/nickname'
+import { TERMS_VERSION } from '../content/policy'
+import PolicySheet from './PolicySheet.vue'
 
 /** 로그인 창: 로그인(이메일·비밀번호) / 회원가입(이메일·닉네임·비밀번호) */
 const auth = useAuthStore()
@@ -18,11 +20,20 @@ const nickInput = ref(null)
 const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const NICK_MSG = '닉네임은 2~12자의 한글·영문·숫자·_ 만 쓸 수 있어요.'
 
+// 가입 동의 (필수 3개 모두 체크해야 가입 가능)
+const AGREE_KEYS = ['age', 'terms', 'privacy']
+const agree = reactive({ age: false, terms: false, privacy: false })
+const allAgreed = computed(() => AGREE_KEYS.every((k) => agree[k]))
+const toggleAll = () => { const v = !allAgreed.value; AGREE_KEYS.forEach((k) => (agree[k] = v)) }
+const policyDoc = ref(null) // 약관 보기 시트: 'terms' | 'privacy' | null
+
 watch(() => auth.modalOpen, (open) => {
   if (!open) return
   error.value = ''
   loading.value = false
   password.value = ''
+  AGREE_KEYS.forEach((k) => (agree[k] = false))
+  policyDoc.value = null
   nextTick(() => firstInput.value?.focus())
 })
 watch(() => auth.needsNickname && auth.modalOpen, (on) => {
@@ -36,9 +47,10 @@ async function submit() {
   if (!EMAIL_RULE.test(mail)) return (error.value = '이메일 주소를 다시 확인해 주세요.')
   if (tab.value === 'signup' && !NICK_RULE.test(nickname.value.trim())) return (error.value = NICK_MSG)
   if (password.value.length < 6) return (error.value = '비밀번호는 6자 이상으로 입력해 주세요.')
+  if (tab.value === 'signup' && !allAgreed.value) return (error.value = '필수 항목에 모두 동의해 주세요.')
   loading.value = true
   try {
-    if (tab.value === 'signup') await auth.signUp({ email: mail, password: password.value, nickname: nickname.value })
+    if (tab.value === 'signup') await auth.signUp({ email: mail, password: password.value, nickname: nickname.value, terms: TERMS_VERSION })
     else await auth.signIn({ email: mail, password: password.value })
     password.value = ''
     nickname.value = ''
@@ -79,7 +91,7 @@ async function close() {
 
         <template v-if="!auth.needsNickname">
           <h2 id="login-title">{{ tab === 'signup' ? '겜돌이 월드 회원가입' : '겜돌이 월드 로그인' }}</h2>
-          <p class="desc muted">로그인하면 경쟁 모드와 랭킹에 참여할 수 있어요.</p>
+          <p class="desc muted">로그인하면 내 점수가 랭킹에 올라가요.</p>
           <div class="tabs" role="tablist" aria-label="로그인 방식">
             <button type="button" role="tab" :aria-selected="tab === 'login'" :class="{ on: tab === 'login' }" @click="tab = 'login'">로그인</button>
             <button type="button" role="tab" :aria-selected="tab === 'signup'" :class="{ on: tab === 'signup' }" @click="tab = 'signup'">회원가입</button>
@@ -97,10 +109,17 @@ async function close() {
               <span>비밀번호</span>
               <input v-model="password" type="password" :autocomplete="tab === 'signup' ? 'new-password' : 'current-password'" placeholder="6자 이상" />
             </label>
-            <button class="btn btn-primary submit" :disabled="loading">
+            <div v-if="tab === 'signup'" class="agree" role="group" aria-label="가입 동의">
+              <label class="chk all"><input type="checkbox" :checked="allAgreed" @change="toggleAll" /><span class="t">전체 동의</span></label>
+              <label class="chk"><input v-model="agree.age" type="checkbox" /><span class="t"><b class="req">필수</b> 만 14세 이상이에요</span></label>
+              <label class="chk"><input v-model="agree.terms" type="checkbox" /><span class="t"><b class="req">필수</b> 이용약관 동의</span><button type="button" class="see" @click.prevent="policyDoc = 'terms'">보기</button></label>
+              <label class="chk"><input v-model="agree.privacy" type="checkbox" /><span class="t"><b class="req">필수</b> 개인정보 수집·이용 동의</span><button type="button" class="see" @click.prevent="policyDoc = 'privacy'">보기</button></label>
+            </div>
+            <button class="btn btn-primary submit" :disabled="loading || (tab === 'signup' && !allAgreed)">
               {{ loading ? (tab === 'signup' ? '가입 중…' : '로그인 중…') : (tab === 'signup' ? '가입하고 시작하기' : '로그인') }}
             </button>
           </form>
+          <p v-if="tab === 'signup'" class="note muted">닉네임과 점수는 랭킹에 공개돼요</p>
           <p v-if="auth.isLocalMode" class="note muted">오프라인 모드: 계정이 이 브라우저에만 저장돼요. 실제 비밀번호는 쓰지 마세요.</p>
         </template>
 
@@ -115,9 +134,10 @@ async function close() {
         </form>
 
         <p v-if="error" class="err" role="alert">{{ error }}</p>
-        <button type="button" class="btn btn-sm close" @click="close">{{ auth.needsNickname ? '취소' : '닫기' }}</button>
+        <button type="button" class="btn close" @click="close">{{ auth.needsNickname ? '취소' : '닫기' }}</button>
       </div>
     </div>
+    <PolicySheet v-if="auth.modalOpen && policyDoc" v-model:doc="policyDoc" @close="policyDoc = null" />
   </Teleport>
 </template>
 
@@ -145,7 +165,14 @@ input {
 input:focus { border-color: var(--accent); outline: none; }
 .submit { height: 52px; font-size: 16px; margin-top: 2px; }
 .note { margin: 0; font-size: 12px; }
+.agree { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-btn2); border: var(--bw) solid var(--line-soft); }
+.form label.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.chk.all { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); font-weight: 900; }
+.chk input { width: 20px; height: 20px; flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
+.chk .t { flex: 1; }
+.req { color: var(--accent); font-size: 12px; margin-right: 2px; }
+.see { border: 0; background: none; padding: 4px 0; color: var(--muted); font-size: 12px; text-decoration: underline; }
 .err { color: var(--danger); margin: 0; font-size: 14px; }
-.close { justify-self: center; }
+.close { height: 52px; font-size: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

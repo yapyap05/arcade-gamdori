@@ -6,7 +6,6 @@ import { useGameCtx } from '../shared/context'
 import { setupCanvas, useThemeColors, drawPixel } from '../shared/canvas'
 import { sfx } from '../shared/sfx'
 
-defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const COLS = 18, ROWS = 18, CELL = 20
@@ -162,7 +161,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" title="스네이크 러시"
+  <GameScreen :status="status" :score="score" :stats="stats" title="스네이크 러시"
     :summary="`길이 ${length}`" @start="start" @quit="finish">
     <canvas ref="canvas" class="board" @pointerdown="onDown" @pointerup="onUp" @pointercancel="down = false" />
   </GameScreen>

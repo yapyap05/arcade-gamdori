@@ -5,7 +5,6 @@ import Leaderboard from '../components/Leaderboard.vue'
 import Icon from '../components/Icon.vue'
 
 const gameId = ref(rankedGames[0]?.id)
-const mode = ref('competitive')
 </script>
 
 <template>
@@ -21,12 +20,7 @@ const mode = ref('competitive')
       </label>
     </header>
 
-    <div class="seg" role="tablist" aria-label="랭킹 종류">
-      <button role="tab" :aria-selected="mode === 'casual'" :class="{ on: mode === 'casual' }" @click="mode = 'casual'">캐주얼</button>
-      <button role="tab" :aria-selected="mode === 'competitive'" :class="{ on: mode === 'competitive' }" @click="mode = 'competitive'">경쟁</button>
-    </div>
-
-    <Leaderboard :game-id="gameId" :mode="mode" :limit="20" :max="100" variant="podium" />
+    <Leaderboard :game-id="gameId" :limit="20" :max="100" variant="podium" />
   </div>
 </template>
 

@@ -33,8 +33,8 @@ supabase/schema.sql      ← 표·보안 규칙(RLS)·점수 저장 함수·점�
 ### 데이터 구조 (Supabase Postgres)
 ```
 profiles      (id → auth.users, nickname)                 ← 닉네임, 대소문자 구분 없이 중복 불가
-board_limits  (board, max_score)                          ← '{게임id}_{casual|competitive}' 별 점수 상한
-scores        (board, user_id, nickname, score, meta, updated_at)  ← 유저별 최고점 1건
+board_limits  (game_id, max_score)                        ← 게임별 점수 상한
+scores        (game_id, user_id, nickname, score, updated_at)  ← 게임·유저별 최고점 1건
 ```
 점수 저장은 `submit_score()` 함수로만 가능하고, 랭킹은 누구나 읽을 수 있음. 내 순위는 "나보다 높은 점수 개수 + 1".
 
@@ -42,6 +42,6 @@ scores        (board, user_id, nickname, score, meta, updated_at)  ← 유저별
 `src/services/authService.js`, `scoreService.js` 가 설정 유무로 `mock/` 또는 `supabase/` 어댑터를 선택 하고, 화면 코드는 이 두 서비스만 사용
 
 ## 게임 이전 규칙
-- `props: { mode: 'casual' | 'competitive' }`
-- 종료 시 `emit('gameover', { score, meta })` → 저장/랭킹은 `GameView`가 처리
+- 종료 시 `emit('gameover', { score, meta })` → 저장/랭킹은 `GameView`가 처리 (meta 는 서버에 보내지 않음)
+- 랭킹은 게임마다 하나. 로그인하면 자동 저장, 1단계가 아닌 단계(스도쿠는 보통 외 난이도)로 시작하면 연습 판이라 저장하지 않음
 - `registry.js`에 한 줄 등록하면 목록·랭킹·점수 저장이 자동으로 연결

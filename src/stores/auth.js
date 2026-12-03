@@ -47,12 +47,17 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
+  async function deleteAccount() {
+    await authService.deleteAccount()
+    user.value = null
+  }
+
   const openLogin = () => (modalOpen.value = true)
   const closeLogin = () => (modalOpen.value = false)
 
   return {
     user, ready, modalOpen, isLoggedIn, needsNickname,
     isLocalMode: !isSupabaseEnabled,
-    init, signIn, signUp, registerNickname, signOut, openLogin, closeLogin,
+    init, signIn, signUp, registerNickname, signOut, deleteAccount, openLogin, closeLogin,
   }
 })

@@ -5,7 +5,6 @@ import PixelIcon from '../../components/PixelIcon.vue'
 import { useTimer, useLater, useKeys, pick, hearts } from '../shared/kit'
 import { sfx } from '../shared/sfx'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 // 무게 순서대로. 이웃한 물건도 무게 차이가 20% 이상 나도록 구성
@@ -58,7 +57,7 @@ const timerView = computed(() => ({ pct: timer.pct.value, text: timer.text.value
 const tilt = computed(() => (!revealed.value ? 0 : answer.value === 'left' ? -9 : 9))
 
 function start() {
-  stageIdx.value = props.mode === 'casual' ? startStage.value : 0
+  stageIdx.value = startStage.value
   got.value = 0; score.value = 0; correct.value = 0; wrong.value = 0; streak.value = 0; lives.value = 3
   status.value = 'playing'
   question()
@@ -129,7 +128,7 @@ useKeys((e) => {
 </script>
 
 <template>
-  <GameScreen v-model:stage="startStage" :status="status" :mode="mode" :score="score" :stats="stats" :timer="timerView" :toast="toast"
+  <GameScreen v-model:stage="startStage" :status="status" :score="score" :stats="stats" :timer="timerView" :toast="toast"
     :stages="STAGES.map((s) => s.label)" title="I'm솔로몬"
     :summary="`${stageIdx + 1}단계 · 정답 ${correct} · 오답 ${wrong}`" @start="start" @quit="finish()">
     <div class="scale">

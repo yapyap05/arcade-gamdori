@@ -13,7 +13,6 @@ import { isGwang, monthOf } from '../hwatu/cards'
 import { createRound, act, actions, rematch, handOf } from './engine'
 import { aiAction } from './ai'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 const ctx = useGameCtx()
 const { later, clearAll } = useLater()
@@ -23,7 +22,7 @@ const NAMES = ['나', '얍얍돌이', '펭귄돌이', '겜돌이']
 const ANTES = [10, 20, 50, 100, 500, 1000, 2000, 5000]
 const fmt = (n) => Math.max(0, Math.floor(n)).toLocaleString()
 
-const wallet = useWallet('seotda', props.mode)
+const wallet = useWallet('seotda')
 const w = wallet.state
 const status = ref('idle')
 const ante = ref(20)
@@ -191,7 +190,7 @@ const myDelta = computed(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :summary="summary" :stats="stats" :toast="toast" @start="start" @quit="leave">
+  <GameScreen :status="status" :score="score" :summary="summary" :stats="stats" :toast="toast" @start="start" @quit="leave">
     <template #lobby="{ start: go }">
       <section class="hero">
         <div class="ht">

@@ -8,6 +8,7 @@ import { NICK_RULE, nickKey } from '../nickname'
 const USER_KEY = 'gamdori:user'
 const ACCOUNTS_KEY = 'gamdori:mock-accounts' // { 이메일: { id, password, nickname } }
 const NICKS_KEY = 'gamdori:mock-nicknames' // { 닉네임키: uid }
+const BOARDS_KEY = 'gamdori:mock-boards' // 오프라인 랭킹 (mock/scores.js)
 const listeners = new Set()
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
@@ -29,17 +30,18 @@ export const mockAuth = {
     return u ? { ...u, needsNickname: !u.nickname } : null
   },
 
-  async signUp({ email, password, nickname }) {
+  async signUp({ email, password, nickname, terms }) {
     const mail = email.trim().toLowerCase()
     const nick = nickname.trim()
     if (!EMAIL_RULE.test(mail)) throw new Error('이메일 주소를 다시 확인해 주세요.')
     if (!NICK_RULE.test(nick)) throw new Error('닉네임은 2~12자의 한글·영문·숫자·_ 만 쓸 수 있어요.')
     if (password.length < 6) throw new Error('비밀번호는 6자 이상으로 입력해 주세요.')
+    if (!terms) throw new Error('필수 항목에 모두 동의해 주세요.')
     const accounts = read(ACCOUNTS_KEY, {})
     if (accounts[mail]) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요.')
     const nicks = read(NICKS_KEY, {})
     if (nicks[nickKey(nick)]) throw new Error('이미 쓰는 닉네임이에요. 다른 닉네임을 입력해 주세요.')
-    const acc = { id: `mock:${Date.now().toString(36)}`, password, nickname: nick }
+    const acc = { id: `mock:${Date.now().toString(36)}`, password, nickname: nick, agreedAt: new Date().toISOString(), termsVersion: terms }
     accounts[mail] = acc
     nicks[nickKey(nick)] = acc.id
     write(ACCOUNTS_KEY, accounts)
@@ -74,6 +76,23 @@ export const mockAuth = {
   },
 
   async signOut() {
+    try { localStorage.removeItem(USER_KEY) } catch {}
+    emit(null)
+  },
+
+  /** 회원 탈퇴: 계정·닉네임·랭킹 기록 삭제 후 로그아웃 */
+  async deleteAccount() {
+    const user = read(USER_KEY, null)
+    if (!user) throw new Error('먼저 로그인해 주세요.')
+    const accounts = read(ACCOUNTS_KEY, {})
+    delete accounts[user.email]
+    write(ACCOUNTS_KEY, accounts)
+    const nicks = read(NICKS_KEY, {})
+    Object.keys(nicks).forEach((k) => { if (nicks[k] === user.id) delete nicks[k] })
+    write(NICKS_KEY, nicks)
+    const boards = read(BOARDS_KEY, {})
+    Object.values(boards).forEach((rows) => delete rows[user.id])
+    write(BOARDS_KEY, boards)
     try { localStorage.removeItem(USER_KEY) } catch {}
     emit(null)
   },

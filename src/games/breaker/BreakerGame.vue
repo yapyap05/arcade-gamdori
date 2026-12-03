@@ -6,7 +6,6 @@ import { useGameCtx } from '../shared/context'
 import { setupCanvas, useThemeColors, drawPixel } from '../shared/canvas'
 import { sfx } from '../shared/sfx'
 
-defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 // 세로형 판 (논리 크기)
@@ -251,7 +250,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" :toast="toast"
+  <GameScreen :status="status" :score="score" :stats="stats" :toast="toast"
     :summary="`${level}단계 · 벽돌 ${destroyed}개`" @start="start" @quit="finish">
     <canvas ref="canvas" class="board" @pointermove="onPointer" @pointerdown="onPointer" />
   </GameScreen>

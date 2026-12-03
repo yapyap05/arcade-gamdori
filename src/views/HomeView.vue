@@ -9,7 +9,7 @@ import PixelIcon from '../components/PixelIcon.vue'
 import Icon from '../components/Icon.vue'
 
 const category = ref('all')
-// 정렬: 랭킹 기록이 있는 게임 → 기록 수가 많은 게임 → 제목 가나다순 / 타일에는 경쟁 1위 점수
+// 정렬: 랭킹 기록이 있는 게임 → 기록 수가 많은 게임 → 제목 가나다순 / 타일에는 랭킹 1위 점수
 const stats = ref({})
 onMounted(async () => { try { stats.value = await scoreService.stats() } catch { /* 실패하면 제목순 */ } })
 const sorted = computed(() => games.slice().sort((a, b) => {

@@ -7,18 +7,17 @@ import { sfx } from '../shared/sfx'
 import { dateKey } from '../../utils/daily'
 import data from '../../assets/data/text-data-novel.json'
 
-const props = defineProps({ mode: { type: String, default: 'casual' } })
 const emit = defineEmits(['gameover'])
 
 const novels = data.novels ?? []
 // 타수 환산: 한글 음절 1자 ≈ 2.8타, 영문·숫자·공백·문장부호는 1타
 const HANGUL_KEYS = 2.8
 const keysOf = (str) => [...str].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? HANGUL_KEYS : 1), 0)
-// 경쟁 모드: 그날 모두 같은 '오늘의 작품'
+// 랭킹: 그날 모두 같은 '오늘의 작품' (다른 작품을 고르면 연습 판)
 const dailyIdx = () => [...dateKey()].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % Math.max(1, novels.length)
 
 const status = ref('idle')
-const pickIdx = ref(0) // 캐주얼에서 고른 작품
+const pickIdx = ref(-1) // -1 = 오늘의 작품 (랭킹), 그 밖에는 직접 고른 작품 (연습 판)
 const novelIdx = ref(0)
 const sentenceIdx = ref(0)
 const typed = ref('')
@@ -58,7 +57,7 @@ const stats = computed(() => [
 ])
 
 function start() {
-  novelIdx.value = props.mode === 'competitive' ? dailyIdx() : pickIdx.value
+  novelIdx.value = pickIdx.value < 0 ? dailyIdx() : pickIdx.value
   sentenceIdx.value = 0; score.value = 0; doneKeys.value = 0; logs.value = []
   status.value = 'playing'
   input.value?.focus() // 시작 버튼을 누른 그 순간에 포커스해야 모바일 키보드가 열림
@@ -109,14 +108,16 @@ function finish(completed = false) {
 </script>
 
 <template>
-  <GameScreen :status="status" :mode="mode" :score="score" :stats="stats" title="프로타자머신"
+  <GameScreen :status="status" :score="score" :stats="stats" :practice="pickIdx >= 0" title="프로타자머신"
     :summary="`${novel?.title} · ${logs.length}문장 완료`" @start="start" @quit="finish()">
     <template #options>
-      <label v-if="mode === 'casual'" class="opt">
+      <label class="opt">
         <span>작품</span>
-        <select v-model.number="pickIdx"><option v-for="(n, i) in novels" :key="i" :value="i">{{ n.title }}</option></select>
+        <select v-model.number="pickIdx">
+          <option :value="-1">오늘의 작품 · {{ novels[dailyIdx()]?.title }}</option>
+          <option v-for="(n, i) in novels" :key="i" :value="i">{{ n.title }}</option>
+        </select>
       </label>
-      <p v-else class="daily">오늘의 작품 · {{ novels[dailyIdx()]?.title }}</p>
     </template>
     <p class="title">{{ novel?.title }}</p>
     <div class="target" aria-label="입력할 문장">
@@ -149,5 +150,4 @@ function finish(completed = false) {
   border-radius: 10px; background: var(--surface-2); border: var(--bw) solid var(--bc);
 }
 .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.daily { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
 </style>

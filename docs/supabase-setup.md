@@ -30,8 +30,10 @@
 
 1. 왼쪽 **SQL Editor** → New query
 2. 프로젝트의 `supabase/schema.sql` 내용을 통째로 붙여 넣고 **Run**
-3. **Table Editor** 에 `profiles`, `board_limits`, `scores` 가 보이면 성공 (`board_limits` 에 34줄)
+3. **Table Editor** 에 `profiles`, `board_limits`, `scores` 가 보이면 성공 (`board_limits` 에 17줄)
 
+> v2.93 이전 구조(캐주얼·경쟁 보드, `meta` 컬럼)에서 다시 Run 하면 자동으로 옮겨져요. 유저·게임별로 두 모드 중 높은 점수 1건만 남고 되돌릴 수 없으니, 먼저 **Table Editor → scores → Export → CSV** 로 백업하세요.
+>
 > 점수 상한(`src/games/scoreLimits.js`)을 바꾸거나 게임을 추가하면 schema.sql 의 상한 목록도 고친 뒤 다시 Run 하세요. 여러 번 실행해도 안전해요.
 
 ## 3. 이메일 로그인 켜기
@@ -75,15 +77,31 @@ Render 대시보드 → gamdori 서비스 → **Environment** 에 4번의 두 �
 ```sql
 -- 1) 익명 사용자는 점수를 직접 쓸 수 없어야 함 → 권한 오류가 나면 정상
 set role anon;
-insert into public.scores (board, user_id, nickname, score) values ('snake_casual', gen_random_uuid(), 'x', 1);
+insert into public.scores (game_id, user_id, nickname, score) values ('snake', gen_random_uuid(), 'x', 1);
 reset role;
 
 -- 2) 상한 확인
-select * from public.board_limits order by board;
+select * from public.board_limits order by game_id;
 
 -- 3) 랭킹 보기
-select board, nickname, score, updated_at from public.scores order by board, score desc;
+select game_id, nickname, score, updated_at from public.scores order by game_id, score desc;
 ```
+
+## 7. 구글 플레이 제출 준비 (개인정보)
+
+- **개인정보처리방침 URL**: `https://gamdori.onrender.com/#/privacy` (이용약관은 `/#/terms`)
+- **계정 삭제**: 앱 설정 › 회원 탈퇴 (`delete_my_account()` 함수로 계정·닉네임·랭킹을 바로 삭제)
+  - 웹에서 삭제를 요청하는 방법을 묻는 칸에도 위 개인정보처리방침 URL 을 넣으면 돼요 (탈퇴 방법이 적혀 있음)
+- **데이터 보안 양식** 기입값
+
+| 데이터 유형 | 수집 | 공유 | 목적 | 필수 |
+|---|---|---|---|---|
+| 개인 정보 › 이메일 주소 | 예 | 아니요 | 계정 관리 | 선택(가입할 때만) |
+| 개인 정보 › 사용자 ID (닉네임) | 예 | 아니요 | 앱 기능, 계정 관리 | 선택 |
+| 앱 활동 › 기타 사용자 생성 콘텐츠 (게임 점수) | 예 | 아니요 | 앱 기능 | 선택 |
+
+  - 전송 중 암호화: **예** (HTTPS) / 데이터 삭제 요청 가능: **예**
+- 약관 문구를 바꾸면 `src/content/policy.js` 의 `TERMS_VERSION`·`EFFECTIVE` 를 함께 올리세요. 가입자의 동의 시각·버전은 `profiles.agreed_at`, `terms_version` 에 저장돼요.
 
 ## 자주 겪는 문제
 
