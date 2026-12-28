@@ -12,8 +12,8 @@ async function cached(key, load) {
   cache.set(key, { at: Date.now(), value })
   return value
 }
-// 내 점수를 저장하면 그 게임의 캐시만 지움
-const invalidate = (gameId) => { for (const k of cache.keys()) if (k.startsWith(gameId + '|') || k === 'all|stats') cache.delete(k) }
+// 내 점수를 저장하면 그 게임의 캐시와 전체 집계(all|…)만 지움
+const invalidate = (gameId) => { for (const k of cache.keys()) if (k.startsWith(gameId + '|') || k.startsWith('all|')) cache.delete(k) }
 
 /** 저장 실패 사유를 화면용으로 구분: error.reason = 'rejected' | 'network' */
 function wrap(e) {
@@ -53,6 +53,16 @@ export const supabaseScores = {
       const out = {}
       data.forEach((r) => { out[r.game_id] = { n: Number(r.n), top: r.top } })
       return out
+    })
+  },
+
+  // 내 게임별 최고점 (기록 탭용) → { gameId: { score, at } }
+  async mine({ userId }) {
+    return cached(`all|mine|${userId}`, async () => {
+      const sb = await getSupabase()
+      const { data, error } = await sb.from('scores').select('game_id, score, updated_at').eq('user_id', userId)
+      if (error) throw error
+      return Object.fromEntries(data.map((r) => [r.game_id, { score: r.score, at: Date.parse(r.updated_at) }]))
     })
   },
 

@@ -89,7 +89,7 @@ select game_id, nickname, score, updated_at from public.scores order by game_id,
 
 ## 7. 구글 플레이 제출 준비 (개인정보)
 
-- **개인정보처리방침 URL**: `https://gamdori.onrender.com/#/privacy` (이용약관은 `/#/terms`)
+- **개인정보처리방침 URL**: `https://gamdori.ochi.trade/#/privacy` (이용약관은 `/#/terms`)
 - **계정 삭제**: 앱 설정 › 회원 탈퇴 (`delete_my_account()` 함수로 계정·닉네임·랭킹을 바로 삭제)
   - 웹에서 삭제를 요청하는 방법을 묻는 칸에도 위 개인정보처리방침 URL 을 넣으면 돼요 (탈퇴 방법이 적혀 있음)
 - **데이터 보안 양식** 기입값

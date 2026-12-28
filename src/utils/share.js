@@ -2,7 +2,7 @@
  * 게임 공유 — 주소·문구는 여기 한 곳에서만 관리 (도메인이 바뀌면 SHARE_URL 만 수정)
  * 사용자 정보는 보내지 않고, 게임 주소와 홍보 문구만 전달
  */
-export const SHARE_URL = 'https://gamdori.onrender.com/'
+export const SHARE_URL = 'https://gamdori.ochi.trade/'
 export const SHARE_TITLE = '겜돌이 월드'
 export const SHARE_TEXT = '겜돌이 월드에서 미니게임 15종 같이 해요! 테트리스, 스도쿠, 2048…'
 const MAIL_SUBJECT = '겜돌이 월드에서 같이 놀아요'

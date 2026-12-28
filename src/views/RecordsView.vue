@@ -1,9 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { games, categoryLabel } from '../games/registry'
 import { useRecordsStore } from '../stores/records'
 
 const records = useRecordsStore()
+onMounted(() => records.sync()) // 다른 기기에서 세운 기록도 보이게
 const logo = `${import.meta.env.BASE_URL}logo.png`
 const fmtDate = (t) => new Date(t).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })
 
@@ -22,6 +23,7 @@ const unplayed = computed(() => rows.value.filter((r) => !r.best))
       <h1 class="brand">기록</h1>
       <span class="count muted">{{ played.length }} / {{ games.length }} 게임 플레이</span>
     </header>
+    <p v-if="records.syncFailed" class="muted sync" role="status">랭킹에 저장된 기록을 불러오지 못해 이 기기 기록만 보여요.</p>
     <ul v-if="played.length" class="panel list">
       <li v-for="r in played" :key="r.game.id">
         <RouterLink :to="`/game/${r.game.id}`" class="row">
@@ -51,6 +53,7 @@ const unplayed = computed(() => rows.value.filter((r) => !r.best))
 
 <style scoped>
 .count { font-size: 13px; }
+.sync { margin: 0; font-size: 13px; }
 .list { list-style: none; margin: 0; padding: 0 16px; }
 .list li { border-bottom: 1px solid var(--line-soft); }
 .list li:last-child { border-bottom: 0; }

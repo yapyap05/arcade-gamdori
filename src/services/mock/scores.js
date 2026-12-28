@@ -39,6 +39,15 @@ export const mockScores = {
     })
     return out
   },
+  // 내 게임별 최고점 (기록 탭용) → { gameId: { score, at } }
+  async mine({ userId }) {
+    const out = {}
+    Object.entries(read()).forEach(([gameId, rows]) => {
+      const r = rows[userId]
+      if (r) out[gameId] = { score: r.score, at: Date.parse(r.createdAt) }
+    })
+    return out
+  },
   async myRank({ userId, gameId }) {
     const rows = await mockScores.top({ gameId, limit: 100000 })
     const i = rows.findIndex((r) => r.userId === userId)
